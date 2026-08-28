@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import numpy as np
 
-from backend.ai_model import crop_ai
+from ai_model import crop_ai
 
 
 app = FastAPI(
