@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Resonance — Field Intelligence</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap"
+      rel="stylesheet"
+    />
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+
+  <body>
+    <!-- =========================================
+     NAVIGATION
+========================================= -->
+
+    <header class="nav">
+      <div class="brand">
+        <div class="brand-mark">R</div>
+
+        <div>
+          <div class="brand-name">RESONANCE</div>
+          <div class="brand-sub">FIELD INTELLIGENCE</div>
+        </div>
+      </div>
+
+      <nav>
+        <a href="#overview">Overview</a>
+        <a href="#analysis">Analysis</a>
+        <a href="#map-section">Field map</a>
+      </nav>
+
+      <div class="nav-status">
+        <span class="status-dot"></span>
+        SYSTEM ONLINE
+      </div>
+    </header>
+
+    <main id="overview">
+      <!-- =========================================
+     HERO
+========================================= -->
+
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="kicker">HYPERSPECTRAL AGRICULTURE / 01</div>
+
+          <h1>
+            A clearer view<br />
+            <em>beneath the canopy.</em>
+          </h1>
+
+          <p class="hero-description">
+            Resonance turns spectral information into practical crop
+            intelligence — helping identify stress before it becomes visible to
+            the eye.
+          </p>
+
+          <div class="hero-actions">
+            <button class="primary-button" id="analyzeButton">
+              <span>Run field scan</span>
+              <span class="button-arrow">↗</span>
+            </button>
+
+            <button class="secondary-button" id="uploadButton">
+              Upload image
+            </button>
+
+            <input type="file" id="plantImage" accept="image/*" hidden />
+          </div>
+
+          <div class="scan-meta">
+            <span>20 spectral bands</span>
+
+            <span class="meta-separator"></span>
+
+            <span>400–1000 nm</span>
+
+            <span class="meta-separator"></span>
+
+            <span>AI classification</span>
+          </div>
+        </div>
+
+        <!-- SCANNER -->
+
+        <div class="hero-visual">
+          <div class="visual-topline">
+            <span>LIVE ACQUISITION</span>
+
+            <span id="scannerStatus"> READY </span>
+          </div>
+
+          <div class="scanner">
+            <div class="scanner-corner top-left"></div>
+            <div class="scanner-corner top-right"></div>
+            <div class="scanner-corner bottom-left"></div>
+            <div class="scanner-corner bottom-right"></div>
+
+            <div class="scan-grid"></div>
+
+            <div class="scan-axis x-axis"></div>
+            <div class="scan-axis y-axis"></div>
+
+            <div class="scan-target">
+              <div class="target-ring"></div>
+
+              <div class="plant-visual">
+                <span>◒</span>
+              </div>
+            </div>
+
+            <div class="scan-beam"></div>
+
+            <div class="scan-coordinates">
+              <span>20.5937° N</span>
+              <span>78.9625° E</span>
+            </div>
+
+            <div class="scan-label">HYPERSCAN / 20</div>
+          </div>
+
+          <div class="visual-bottomline">
+            <span id="scanStage"> SYSTEM READY </span>
+
+            <span> RESONANCE / AGRICULTURE </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================
+     SCAN PROGRESS
+========================================= -->
+
+      <section class="progress-section">
+        <div class="progress-heading">
+          <span>FIELD ACQUISITION</span>
+
+          <strong id="scanPercentage">0%</strong>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </section>
+
+      <!-- =========================================
+     METRICS
+========================================= -->
+
+      <section class="metrics">
+        <div class="metric">
+          <div class="metric-label">NDVI</div>
+
+          <div class="metric-value" id="ndviValue">—</div>
+
+          <div class="metric-note">Vegetation index</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">NDRE</div>
+
+          <div class="metric-value" id="ndreValue">—</div>
+
+          <div class="metric-note">Red-edge index</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">CONDITION</div>
+
+          <div class="metric-value metric-word" id="cropStatus">Waiting</div>
+
+          <div class="metric-note">Current classification</div>
+        </div>
+
+        <div class="metric">
+          <div class="metric-label">CONFIDENCE</div>
+
+          <div class="metric-value" id="confidence">—</div>
+
+          <div class="metric-note">Model confidence</div>
+        </div>
+      </section>
+
+      <!-- =========================================
+     ANALYSIS
+========================================= -->
+
+      <section class="analysis-section" id="analysis">
+        <div class="section-intro">
+          <div class="section-number">02</div>
+
+          <div>
+            <div class="kicker">MACHINE ANALYSIS</div>
+
+            <h2>Reading the invisible.</h2>
+          </div>
+        </div>
+
+        <div class="analysis-grid">
+          <!-- RESULT -->
+
+          <article class="result-panel">
+            <div class="panel-top">
+              <span> CROP ASSESSMENT </span>
+
+              <span id="statusIcon"> ○ </span>
+            </div>
+
+            <div class="result-main">
+              <div class="result-eyebrow">CURRENT PREDICTION</div>
+
+              <h3 id="prediction">No scan performed</h3>
+
+              <p id="analysisMessage">
+                Run a field scan to generate an AI crop assessment.
+              </p>
+            </div>
+
+            <div class="result-footer">
+              <span> AI / RANDOM FOREST </span>
+
+              <span> 20-BAND INPUT </span>
+            </div>
+          </article>
+
+          <!-- SPECTRUM -->
+
+          <article class="spectrum-panel">
+            <div class="panel-top">
+              <span> SPECTRAL SIGNATURE </span>
+
+              <span> REFLECTANCE </span>
+            </div>
+
+            <div class="chart-wrap">
+              <canvas id="spectralChart"></canvas>
+            </div>
+
+            <div class="chart-axis">
+              <span>400 nm</span>
+
+              <span>700 nm</span>
+
+              <span>1000 nm</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- =========================================
+     FIELD MAP
+========================================= -->
+
+      <section class="map-section" id="map-section">
+        <div class="map-heading">
+          <div class="section-intro compact">
+            <div class="section-number">03</div>
+
+            <div>
+              <div class="kicker">SPATIAL INTELLIGENCE</div>
+
+              <h2>Field, at a glance.</h2>
+            </div>
+          </div>
+
+          <div class="map-status">
+            <span></span>
+            LIVE FIELD VIEW
+          </div>
+        </div>
+
+        <div class="map-shell">
+          <div id="fieldMap" class="field-map"></div>
+
+          <div class="map-overlay">
+            <div class="map-overlay-title">SCAN COVERAGE</div>
+
+            <div class="coverage-value">94.2%</div>
+
+            <div class="coverage-note">Field currently monitored</div>
+          </div>
+
+          <div class="map-legend">
+            <div>
+              <i class="healthy"></i>
+              Healthy
+            </div>
+
+            <div>
+              <i class="stressed"></i>
+              Stressed
+            </div>
+
+            <div>
+              <i class="disease"></i>
+              Disease risk
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================
+     FOOTER
+========================================= -->
+
+      <footer>
+        <div>RESONANCE / HYPERSCAN</div>
+
+        <div>AGRICULTURAL INTELLIGENCE</div>
+
+        <div>PROTOTYPE / 2026</div>
+      </footer>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script src="js/app.js"></script>
+  </body>
+</html>
