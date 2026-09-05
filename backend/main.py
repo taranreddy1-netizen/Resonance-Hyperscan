@@ -1,50 +1,61 @@
 from fastapi import FastAPI
+
 from fastapi.middleware.cors import CORSMiddleware
+
 from pydantic import BaseModel
+
 import numpy as np
 
 from ai_model import crop_ai
 
+from hyperspectral import analyze_spectrum
+
+
+# ==========================================
+# FASTAPI APPLICATION
+# ==========================================
 
 app = FastAPI(
     title="Resonance HyperScan AI",
-    description="AI-powered hyperspectral agriculture analysis",
+
+    description=(
+        "AI-powered hyperspectral "
+        "crop analysis prototype"
+    ),
+
     version="1.0.0"
 )
 
 
-# --------------------------------------------------
+# ==========================================
 # CORS
-# --------------------------------------------------
+# ==========================================
 
 app.add_middleware(
     CORSMiddleware,
+
     allow_origins=["*"],
+
     allow_credentials=True,
+
     allow_methods=["*"],
+
     allow_headers=["*"],
 )
 
 
-# --------------------------------------------------
+# ==========================================
 # INPUT MODEL
-# --------------------------------------------------
+# ==========================================
 
 class SpectrumInput(BaseModel):
+
     spectrum: list[float]
 
 
-# --------------------------------------------------
-# SPECTRAL INDEX
-# --------------------------------------------------
-
-def calculate_index(a, b):
-    return float((b - a) / (b + a + 1e-10))
-
-
-# --------------------------------------------------
-# HOME
-# --------------------------------------------------
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
 
 @app.get("/")
 def home():
@@ -55,9 +66,9 @@ def home():
     }
 
 
-# --------------------------------------------------
+# ==========================================
 # HEALTH CHECK
-# --------------------------------------------------
+# ==========================================
 
 @app.get("/health")
 def health():
@@ -68,87 +79,134 @@ def health():
     }
 
 
-# --------------------------------------------------
-# HYPERSPECTRAL ANALYSIS
-# --------------------------------------------------
+# ==========================================
+# ANALYZE SPECTRUM
+# ==========================================
 
 @app.post("/analyze")
-def analyze_spectrum(data: SpectrumInput):
+def analyze_spectrum_data(
+    data: SpectrumInput
+):
 
-    spectrum = np.array(
+    # Convert incoming data
+
+    spectrum = np.asarray(
         data.spectrum,
         dtype=np.float32
     )
 
-
-    # Make sure the prototype receives
-    # exactly 20 spectral bands.
+    # ======================================
+    # VALIDATE
+    # ======================================
 
     if len(spectrum) != 20:
 
         return {
-            "error": "Expected exactly 20 spectral bands",
-            "received_bands": len(spectrum)
+            "error": (
+                "Expected exactly "
+                "20 spectral bands."
+            )
         }
 
+    # ======================================
+    # KEEP VALUES VALID
+    # ======================================
 
-    # --------------------------------------------------
-    # PROTOTYPE BAND MAPPING
-    # --------------------------------------------------
-    #
-    # These positions are temporary.
-    #
-    # When the real hyperspectral camera is connected,
-    # these will be replaced with its calibrated
-    # wavelength bands.
-    #
-
-    red = spectrum[5]
-
-    red_edge = spectrum[10]
-
-    nir = spectrum[15]
-
-
-    # --------------------------------------------------
-    # VEGETATION INDICES
-    # --------------------------------------------------
-
-    ndvi = calculate_index(
-        red,
-        nir
+    spectrum = np.clip(
+        spectrum,
+        0,
+        1
     )
 
+    # ======================================
+    # CALCULATE SPECTRAL INDICES
+    # ======================================
 
-    ndre = calculate_index(
-        red_edge,
-        nir
+    indices = analyze_spectrum(
+        spectrum
     )
 
-
-    # --------------------------------------------------
-    # AI MODEL
-    # --------------------------------------------------
+    # ======================================
+    # AI CLASSIFICATION
+    # ======================================
 
     ai_result = crop_ai.predict(
         spectrum
     )
 
+    # ======================================
+    # ADD SIMPLE RISK DESCRIPTION
+    # ======================================
 
-    # --------------------------------------------------
-    # RESPONSE
-    # --------------------------------------------------
+    condition = ai_result["condition"]
+
+    if condition == "Healthy":
+
+        risk = "Low"
+
+        recommendation = (
+            "Crop condition appears healthy. "
+            "Continue regular monitoring."
+        )
+
+    elif condition == "Stressed":
+
+        risk = "Medium"
+
+        recommendation = (
+            "Possible crop stress detected. "
+            "Inspect the affected area."
+        )
+
+    else:
+
+        risk = "High"
+
+        recommendation = (
+            "Potential abnormal crop condition "
+            "detected. Further field inspection "
+            "is recommended."
+        )
+
+    # ======================================
+    # FINAL RESPONSE
+    # ======================================
 
     return {
 
-        "analysis": ai_result,
+        "analysis": {
+
+            "condition":
+                ai_result["condition"],
+
+            "confidence":
+                ai_result["confidence"],
+
+            "probabilities":
+                ai_result["probabilities"],
+
+            "risk":
+                risk,
+
+            "recommendation":
+                recommendation
+        },
 
         "indices": {
 
-            "NDVI": ndvi,
+            "NDVI":
+                indices["NDVI"],
 
-            "NDRE": ndre
+            "NDRE":
+                indices["NDRE"]
+        },
 
+        "spectral_data": {
+
+            "bands":
+                len(spectrum),
+
+            "values":
+                spectrum.tolist()
         }
-
     }

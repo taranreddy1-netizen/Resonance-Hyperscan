@@ -1,4 +1,5 @@
 import numpy as np
+
 from sklearn.ensemble import RandomForestClassifier
 
 
@@ -19,7 +20,6 @@ class CropHealthAI:
 
         self.train()
 
-
     # ==========================================
     # TRAIN PROTOTYPE MODEL
     # ==========================================
@@ -31,6 +31,7 @@ class CropHealthAI:
         samples = 1800
         bands = 20
 
+        # Base spectral dataset
         X = np.random.rand(
             samples,
             bands
@@ -41,19 +42,17 @@ class CropHealthAI:
             dtype=int
         )
 
-
-        # --------------------------------------
-        # HEALTHY CROPS
-        # --------------------------------------
+        # ======================================
+        # HEALTHY
+        # ======================================
 
         X[:600, 12:20] += 0.30
 
         y[:600] = 0
 
-
-        # --------------------------------------
-        # STRESSED CROPS
-        # --------------------------------------
+        # ======================================
+        # STRESSED
+        # ======================================
 
         X[600:1200, 5:12] += 0.20
 
@@ -61,17 +60,15 @@ class CropHealthAI:
 
         y[600:1200] = 1
 
-
-        # --------------------------------------
-        # DISEASE-RISK CROPS
-        # --------------------------------------
+        # ======================================
+        # DISEASE RISK
+        # ======================================
 
         X[1200:, 0:6] += 0.25
 
         X[1200:, 15:20] -= 0.20
 
         y[1200:] = 2
-
 
         # Keep values between 0 and 1
 
@@ -81,7 +78,6 @@ class CropHealthAI:
             1
         )
 
-
         # Train Random Forest
 
         self.model.fit(
@@ -89,37 +85,35 @@ class CropHealthAI:
             y
         )
 
-
     # ==========================================
     # PREDICT CROP CONDITION
     # ==========================================
 
-    def predict(
-        self,
-        spectrum
-    ):
+    def predict(self, spectrum):
 
         spectrum = np.asarray(
             spectrum,
             dtype=np.float32
         )
 
+        # Validate input
 
-        # Make sure the model receives
-        # exactly 20 bands.
-
-        if spectrum.size != 20:
-
+        if spectrum.ndim != 1:
             raise ValueError(
-                "Expected 20 spectral bands"
+                "Spectrum must be one-dimensional."
             )
 
+        if len(spectrum) != 20:
+            raise ValueError(
+                "Expected exactly 20 spectral bands."
+            )
+
+        # Prepare model input
 
         spectrum = spectrum.reshape(
             1,
             -1
         )
-
 
         # Prediction
 
@@ -127,93 +121,36 @@ class CropHealthAI:
             spectrum
         )[0]
 
-
         # Probability
 
         probabilities = self.model.predict_proba(
             spectrum
         )[0]
 
-
-        confidence = float(
-            probabilities[prediction]
-        )
-
-
-        condition = self.labels[
+        confidence = probabilities[
             prediction
         ]
 
-
-        # ======================================
-        # ADD AGRICULTURE RECOMMENDATION
-        # ======================================
-
-        if condition == "Healthy":
-
-            recommendation = (
-                "Crop appears healthy. "
-                "Continue regular monitoring."
-            )
-
-            risk = "Low"
-
-
-        elif condition == "Stressed":
-
-            recommendation = (
-                "Possible crop stress detected. "
-                "Check irrigation, soil moisture "
-                "and nutrient availability."
-            )
-
-            risk = "Medium"
-
-
-        else:
-
-            recommendation = (
-                "Possible disease or severe stress "
-                "detected. Inspect the affected area "
-                "and consider further testing."
-            )
-
-            risk = "High"
-
-
-        # ======================================
-        # RETURN AI RESULT
-        # ======================================
-
         return {
+            "condition": self.labels[prediction],
 
-            "condition": condition,
-
-            "confidence": confidence,
-
-            "risk": risk,
-
-            "recommendation": recommendation,
+            "confidence": float(
+                confidence
+            ),
 
             "probabilities": {
+                label: float(probability)
 
-                label: float(
-                    probability
-                )
-
-                for label, probability
-                in zip(
+                for label, probability in zip(
                     self.labels,
                     probabilities
                 )
-
             }
-
         }
 
 
 # ==========================================
-# CREATE AI SYSTEM
+# GLOBAL AI MODEL
 # ==========================================
 
 crop_ai = CropHealthAI()

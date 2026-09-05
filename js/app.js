@@ -4,41 +4,43 @@ document.addEventListener("DOMContentLoaded", () => {
   // ==========================================
 
   const analyzeButton = document.getElementById("analyzeButton");
-
   const uploadButton = document.getElementById("uploadButton");
-
   const plantImage = document.getElementById("plantImage");
 
   const ndviValue = document.getElementById("ndviValue");
-
   const ndreValue = document.getElementById("ndreValue");
-
   const confidenceValue = document.getElementById("confidence");
 
   const cropStatus = document.getElementById("cropStatus");
-
   const prediction = document.getElementById("prediction");
-
   const analysisMessage = document.getElementById("analysisMessage");
-
   const statusIcon = document.getElementById("statusIcon");
 
   const scannerContainer = document.querySelector(".scanner-container");
-
   const scanPercentage = document.getElementById("scanPercentage");
-
   const progressFill = document.getElementById("progressFill");
-
   const scanStage = document.getElementById("scanStage");
-
   const scannerStatus = document.getElementById("scannerStatus");
+
+  // ==========================================
+  // BACKEND
+  // ==========================================
+
+  /*
+    IMPORTANT:
+    Replace this with your Render backend URL.
+
+    Example:
+    const API_URL = "https://your-backend.onrender.com/analyze";
+  */
+
+  const API_URL = "http://127.0.0.1:8000/analyze";
 
   // ==========================================
   // SPECTRAL CHART
   // ==========================================
 
   const chartCanvas = document.getElementById("spectralChart");
-
   let spectralChart = null;
 
   if (chartCanvas && typeof Chart !== "undefined") {
@@ -48,28 +50,39 @@ document.addEventListener("DOMContentLoaded", () => {
       data: {
         labels: [
           "400nm",
-          "500nm",
-          "600nm",
+          "430nm",
+          "460nm",
+          "490nm",
+          "520nm",
+          "550nm",
+          "580nm",
+          "610nm",
+          "640nm",
+          "670nm",
           "700nm",
-          "800nm",
-          "900nm",
-          "1000nm",
+          "730nm",
+          "760nm",
+          "790nm",
+          "820nm",
+          "850nm",
+          "880nm",
+          "910nm",
+          "940nm",
+          "970nm",
         ],
 
         datasets: [
           {
             label: "Reflectance",
-
-            data: [5, 8, 12, 10, 40, 45, 42],
+            data: [
+              25, 30, 35, 32, 40, 45, 42, 38, 35, 30, 45, 55, 70, 78, 82, 85,
+              83, 80, 77, 74,
+            ],
 
             borderColor: "#16834b",
-
             backgroundColor: "rgba(22,131,75,.10)",
-
             borderWidth: 2,
-
             tension: 0.4,
-
             fill: true,
           },
         ],
@@ -77,8 +90,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
       options: {
         responsive: true,
-
         maintainAspectRatio: false,
+
+        animation: {
+          duration: 400,
+        },
 
         plugins: {
           legend: {
@@ -114,7 +130,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (!file.type.startsWith("image/")) {
         alert("Please select an image file.");
-
         return;
       }
 
@@ -128,27 +143,32 @@ document.addEventListener("DOMContentLoaded", () => {
         const image = document.createElement("img");
 
         image.src = imageURL;
-
         image.alt = "Uploaded crop";
 
         image.style.maxWidth = "85%";
-
         image.style.maxHeight = "85%";
-
         image.style.objectFit = "contain";
-
         image.style.borderRadius = "12px";
 
         plantVisual.appendChild(image);
       }
 
-      cropStatus.innerText = "Image Ready";
+      if (cropStatus) {
+        cropStatus.innerText = "Image Ready";
+      }
 
-      prediction.innerText = "Ready for Analysis";
+      if (prediction) {
+        prediction.innerText = "Ready for Analysis";
+      }
 
-      analysisMessage.innerText = "Crop image loaded. Ready to begin analysis.";
+      if (analysisMessage) {
+        analysisMessage.innerText =
+          "Crop image loaded. Ready to begin analysis.";
+      }
 
-      statusIcon.innerText = "📷";
+      if (statusIcon) {
+        statusIcon.innerText = "📷";
+      }
     });
   }
 
@@ -159,10 +179,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const fieldMapElement = document.getElementById("fieldMap");
 
   let fieldMap = null;
-
   let droneMarker = null;
-
   let scanTimer = null;
+
+  // ==========================================
+  // DRONE PATH
+  // ==========================================
 
   const dronePath = [
     [20.5922, 78.961],
@@ -185,6 +207,10 @@ document.addEventListener("DOMContentLoaded", () => {
     [20.595, 78.962],
     [20.595, 78.961],
   ];
+
+  // ==========================================
+  // MAP INITIALIZATION
+  // ==========================================
 
   if (fieldMapElement && typeof L !== "undefined") {
     fieldMap = L.map("fieldMap").setView([20.5937, 78.9625], 16);
@@ -260,54 +286,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
     cropZones.forEach((zone) => {
       let fillColor = "#22a861";
-
       let icon = "🟢";
 
       if (zone.status === "Stressed") {
         fillColor = "#e5a820";
-
         icon = "🟡";
       }
 
       if (zone.status === "Disease Risk") {
         fillColor = "#dc4c47";
-
         icon = "🔴";
       }
 
       L.circleMarker([zone.lat, zone.lng], {
         radius: 12,
-
         fillColor,
-
         color: "#ffffff",
-
         weight: 2,
-
         fillOpacity: 0.85,
-      })
-        .addTo(fieldMap)
-
-        .bindPopup(
-          `
-                    <strong>
-                        ${icon} ${zone.status}
-                    </strong>
-
-                    <br>
-
-                    NDVI:
-                    ${zone.ndvi}
-
-                    <br>
-
-                    Resonance HyperScan AI
-                    `,
-        );
+      }).addTo(fieldMap).bindPopup(`
+          <strong>
+            ${icon} ${zone.status}
+          </strong>
+          <br>
+          NDVI: ${zone.ndvi}
+          <br>
+          Resonance HyperScan AI
+        `);
     });
 
     // ======================================
-    // DRONE
+    // DRONE MARKER
     // ======================================
 
     droneMarker = L.marker(dronePath[0]).addTo(fieldMap);
@@ -316,7 +325,13 @@ document.addEventListener("DOMContentLoaded", () => {
     // START SCAN
     // ======================================
 
-    analyzeButton.addEventListener("click", startDroneScan);
+    if (analyzeButton) {
+      analyzeButton.addEventListener("click", startDroneScan);
+    }
+
+    // ======================================
+    // FAST DRONE SCAN
+    // ======================================
 
     function startDroneScan() {
       if (scanTimer) {
@@ -325,108 +340,171 @@ document.addEventListener("DOMContentLoaded", () => {
 
       let position = 0;
 
+      // Store spectral samples locally.
+      const collectedSpectra = [];
+
       analyzeButton.disabled = true;
 
       analyzeButton.innerHTML = `
-                <span class="btn-text">
-                    DRONE SCANNING...
-                </span>
-                `;
+        <span class="btn-text">
+          SCANNING FIELD...
+        </span>
+      `;
 
-      scannerContainer.classList.add("scanning");
+      if (scannerContainer) {
+        scannerContainer.classList.add("scanning");
+      }
 
-      cropStatus.innerText = "Scanning";
+      if (cropStatus) {
+        cropStatus.innerText = "Scanning";
+      }
 
-      prediction.innerText = "Analyzing Field";
+      if (prediction) {
+        prediction.innerText = "Collecting Data";
+      }
 
-      analysisMessage.innerText =
-        "Hyperspectral drone is collecting spectral signatures from the field.";
+      if (analysisMessage) {
+        analysisMessage.innerText =
+          "Scanning field and collecting spectral signatures...";
+      }
 
-      statusIcon.innerText = "🚁";
+      if (statusIcon) {
+        statusIcon.innerText = "🚁";
+      }
 
-      scanPercentage.innerText = "0%";
+      if (scanPercentage) {
+        scanPercentage.innerText = "0%";
+      }
 
-      progressFill.style.width = "0%";
+      if (progressFill) {
+        progressFill.style.width = "0%";
+      }
 
-      scanStage.innerText = "DRONE DEPLOYED";
+      if (scanStage) {
+        scanStage.innerText = "DRONE DEPLOYED";
+      }
 
-      scannerStatus.innerText = "SCANNING";
+      if (scannerStatus) {
+        scannerStatus.innerText = "SCANNING";
+      }
+
+      // ====================================
+      // FAST SCAN SPEED
+      // 120ms per sector
+      // ====================================
 
       scanTimer = setInterval(() => {
+        // ==================================
+        // FINISHED MOVING
+        // ==================================
+
         if (position >= dronePath.length) {
           clearInterval(scanTimer);
-
           scanTimer = null;
 
-          finishScan();
+          finishScan(collectedSpectra);
 
           return;
         }
 
+        // ==================================
+        // MOVE DRONE
+        // ==================================
+
         const location = dronePath[position];
 
-        droneMarker.setLatLng(location);
+        if (droneMarker) {
+          droneMarker.setLatLng(location);
 
-        const percentage = Math.round((position / dronePath.length) * 100);
+          droneMarker.bindPopup(`
+            <strong>
+              🚁 HyperScan Drone
+            </strong>
+            <br>
+            Sector:
+            ${position + 1} / ${dronePath.length}
+            <br>
+            Spectral acquisition active
+          `);
+        }
 
-        scanPercentage.innerText = `${percentage}%`;
-
-        progressFill.style.width = `${percentage}%`;
-
-        scanStage.innerText = `SCANNING SECTOR ${position + 1} / ${dronePath.length}`;
-
-        scannerStatus.innerText = `SECTOR ${position + 1}`;
-
-        droneMarker.bindPopup(
-          `
-                            <strong>
-                                🚁 HyperScan Drone
-                            </strong>
-
-                            <br>
-
-                            Sector:
-                            ${position + 1}
-                            /
-                            ${dronePath.length}
-
-                            <br>
-
-                            Spectral acquisition active
-                            `,
-        );
-
-        droneMarker.openPopup();
-
-        // Generate simulated
-        // hyperspectral data
+        // ==================================
+        // GENERATE LOCAL SPECTRAL SAMPLE
+        // ==================================
 
         const spectrum = generateSpectrum(position);
 
-        // Send to AI
+        collectedSpectra.push(spectrum);
 
-        sendToAI(spectrum);
+        // ==================================
+        // UPDATE PROGRESS
+        // ==================================
+
+        const percentage = Math.round(
+          ((position + 1) / dronePath.length) * 100,
+        );
+
+        if (scanPercentage) {
+          scanPercentage.innerText = `${percentage}%`;
+        }
+
+        if (progressFill) {
+          progressFill.style.width = `${percentage}%`;
+        }
+
+        if (scanStage) {
+          scanStage.innerText = `SCANNING SECTOR ${position + 1} / ${dronePath.length}`;
+        }
+
+        if (scannerStatus) {
+          scannerStatus.innerText = `SECTOR ${position + 1}`;
+        }
 
         position++;
-      }, 700);
+      }, 120);
     }
 
-    // ======================================
-    // GENERATE SPECTRAL DATA
-    // ======================================
+    // ==========================================
+    // GENERATE SIMULATED SPECTRAL DATA
+    // ==========================================
 
     function generateSpectrum(position) {
       const spectrum = [];
 
       for (let i = 0; i < 20; i++) {
-        let value = 0.25 + Math.random() * 0.55;
+        let value = 0.2 + Math.random() * 0.3;
 
-        // Simulate different
-        // vegetation conditions
-
-        if (position % 5 === 3) {
-          value *= 0.65;
+        // Healthy vegetation pattern
+        if (position % 3 === 0) {
+          if (i >= 12) {
+            value += 0.25;
+          }
         }
+
+        // Stressed vegetation pattern
+        else if (position % 3 === 1) {
+          if (i >= 5 && i < 12) {
+            value += 0.15;
+          }
+
+          if (i >= 12) {
+            value -= 0.05;
+          }
+        }
+
+        // Disease-risk pattern
+        else {
+          if (i < 6) {
+            value += 0.2;
+          }
+
+          if (i >= 15) {
+            value -= 0.1;
+          }
+        }
+
+        // Keep values between 0 and 1
+        value = Math.max(0, Math.min(1, value));
 
         spectrum.push(Number(value.toFixed(4)));
       }
@@ -434,13 +512,39 @@ document.addEventListener("DOMContentLoaded", () => {
       return spectrum;
     }
 
-    // ======================================
-    // SEND DATA TO AI BACKEND
-    // ======================================
+    // ==========================================
+    // AVERAGE ALL SPECTRAL SAMPLES
+    // ==========================================
+
+    function averageSpectra(spectra) {
+      if (!spectra || spectra.length === 0) {
+        return null;
+      }
+
+      const bands = spectra[0].length;
+
+      const average = new Array(bands).fill(0);
+
+      spectra.forEach((spectrum) => {
+        for (let i = 0; i < bands; i++) {
+          average[i] += spectrum[i];
+        }
+      });
+
+      for (let i = 0; i < bands; i++) {
+        average[i] /= spectra.length;
+      }
+
+      return average.map((value) => Number(value.toFixed(4)));
+    }
+
+    // ==========================================
+    // SEND ONE DATASET TO AI
+    // ==========================================
 
     async function sendToAI(spectrum) {
       try {
-        const response = await fetch("http://127.0.0.1:8000/analyze", {
+        const response = await fetch(API_URL, {
           method: "POST",
 
           headers: {
@@ -467,43 +571,32 @@ document.addEventListener("DOMContentLoaded", () => {
         if (data.analysis) {
           const result = data.analysis;
 
-          // Crop condition
+          if (cropStatus) {
+            cropStatus.innerText = result.condition || "Unknown";
+          }
 
-          cropStatus.innerText = result.condition || "Unknown";
-
-          // AI confidence
-
-          if (typeof result.confidence === "number") {
+          if (confidenceValue && typeof result.confidence === "number") {
             confidenceValue.innerText = `${(result.confidence * 100).toFixed(
               1,
             )}%`;
           }
 
-          // ==================================
-          // RISK
-          // ==================================
+          if (analysisMessage) {
+            analysisMessage.innerText = "AI analysis completed successfully.";
+          }
 
-          let riskText = result.risk || "Unknown";
+          if (prediction) {
+            prediction.innerText = result.condition || "Crop Analysis";
+          }
 
-          // ==================================
-          // RECOMMENDATION
-          // ==================================
-
-          let recommendation =
-            result.recommendation || "No recommendation available.";
-
-          analysisMessage.innerText = `${riskText} Risk — ${recommendation}`;
-
-          prediction.innerText = result.condition || "Crop Analysis";
-
-          // Change status icon
-
-          if (result.condition === "Healthy") {
-            statusIcon.innerText = "✓";
-          } else if (result.condition === "Stressed") {
-            statusIcon.innerText = "⚠";
-          } else {
-            statusIcon.innerText = "!";
+          if (statusIcon) {
+            if (result.condition === "Healthy") {
+              statusIcon.innerText = "✓";
+            } else if (result.condition === "Stressed") {
+              statusIcon.innerText = "⚠";
+            } else {
+              statusIcon.innerText = "!";
+            }
           }
         }
 
@@ -512,11 +605,11 @@ document.addEventListener("DOMContentLoaded", () => {
         // ==================================
 
         if (data.indices) {
-          if (typeof data.indices.NDVI === "number") {
+          if (ndviValue && typeof data.indices.NDVI === "number") {
             ndviValue.innerText = data.indices.NDVI.toFixed(2);
           }
 
-          if (typeof data.indices.NDRE === "number") {
+          if (ndreValue && typeof data.indices.NDRE === "number") {
             ndreValue.innerText = data.indices.NDRE.toFixed(2);
           }
         }
@@ -525,72 +618,149 @@ document.addEventListener("DOMContentLoaded", () => {
         // UPDATE SPECTRAL GRAPH
         // ==================================
 
-        if (spectralChart) {
-          const graphData = spectrum.map((value) => value * 100);
+        updateSpectralGraph(spectrum);
 
-          spectralChart.data.labels = spectrum.map(
-            (_, index) => `${400 + index * 30}nm`,
-          );
-
-          spectralChart.data.datasets[0].data = graphData;
-
-          spectralChart.update();
-        }
+        return data;
       } catch (error) {
         console.error("AI connection error:", error);
+
+        if (cropStatus) {
+          cropStatus.innerText = "Analysis Offline";
+        }
+
+        if (prediction) {
+          prediction.innerText = "AI Backend Unavailable";
+        }
+
+        if (analysisMessage) {
+          analysisMessage.innerText =
+            "Scan completed, but the AI backend could not be reached.";
+        }
+
+        if (statusIcon) {
+          statusIcon.innerText = "!";
+        }
+
+        return null;
       }
     }
 
-    // ======================================
-    // SCAN COMPLETE
-    // ======================================
+    // ==========================================
+    // UPDATE SPECTRAL GRAPH
+    // ==========================================
 
-    function finishScan() {
-      scannerContainer.classList.remove("scanning");
+    function updateSpectralGraph(spectrum) {
+      if (!spectralChart || !spectrum) {
+        return;
+      }
 
-      analyzeButton.disabled = false;
+      const graphData = spectrum.map((value) => value * 100);
 
-      analyzeButton.innerHTML = `
-                <span class="btn-text">
-                    START NEW DRONE SCAN
-                </span>
-                `;
-
-      scanPercentage.innerText = "100%";
-
-      progressFill.style.width = "100%";
-
-      scanStage.innerText = "FIELD SCAN COMPLETE";
-
-      scannerStatus.innerText = "SCAN COMPLETE";
-
-      cropStatus.innerText = "Analysis Complete";
-
-      prediction.innerText = "Field Analysis Complete";
-
-      analysisMessage.innerText =
-        "The hyperspectral drone completed the field sweep and AI analysis.";
-
-      statusIcon.innerText = "✓";
-
-      droneMarker.bindPopup(
-        `
-                <strong>
-                    🚁 HyperScan Drone
-                </strong>
-
-                <br>
-
-                ✓ Scan Complete
-
-                <br>
-
-                ${dronePath.length}
-                spectral sampling points
-                `,
+      spectralChart.data.labels = spectrum.map(
+        (_, index) => `${400 + index * 30}nm`,
       );
 
-      droneMarker.openPopup();
+      spectralChart.data.datasets[0].data = graphData;
+
+      spectralChart.update();
+    }
+
+    // ==========================================
+    // SCAN COMPLETE
+    // ==========================================
+
+    async function finishScan(collectedSpectra) {
+      if (scannerContainer) {
+        scannerContainer.classList.remove("scanning");
+      }
+
+      if (scanPercentage) {
+        scanPercentage.innerText = "100%";
+      }
+
+      if (progressFill) {
+        progressFill.style.width = "100%";
+      }
+
+      if (scanStage) {
+        scanStage.innerText = "FIELD SCAN COMPLETE";
+      }
+
+      if (scannerStatus) {
+        scannerStatus.innerText = "ANALYZING";
+      }
+
+      if (prediction) {
+        prediction.innerText = "Processing Spectral Data";
+      }
+
+      if (cropStatus) {
+        cropStatus.innerText = "AI Processing";
+      }
+
+      if (analysisMessage) {
+        analysisMessage.innerText =
+          "Field scan complete. Processing spectral data with AI...";
+      }
+
+      if (statusIcon) {
+        statusIcon.innerText = "◌";
+      }
+
+      // ====================================
+      // COMBINE ALL SCANNED DATA
+      // ====================================
+
+      const averageSpectrum = averageSpectra(collectedSpectra);
+
+      console.log("Collected samples:", collectedSpectra.length);
+
+      console.log("Average spectrum:", averageSpectrum);
+
+      // ====================================
+      // ONE AI REQUEST
+      // ====================================
+
+      if (averageSpectrum) {
+        await sendToAI(averageSpectrum);
+      }
+
+      // ====================================
+      // FINAL UI
+      // ====================================
+
+      if (scannerStatus) {
+        scannerStatus.innerText = "SCAN COMPLETE";
+      }
+
+      if (analyzeButton) {
+        analyzeButton.disabled = false;
+
+        analyzeButton.innerHTML = `
+          <span class="btn-text">
+            START NEW DRONE SCAN
+          </span>
+        `;
+      }
+
+      if (droneMarker) {
+        droneMarker.bindPopup(`
+          <strong>
+            🚁 HyperScan Drone
+          </strong>
+          <br>
+          ✓ Scan Complete
+          <br>
+          ${collectedSpectra.length}
+          spectral sampling points
+          <br>
+          AI analysis completed
+        `);
+
+        droneMarker.openPopup();
+      }
+
+      console.log("FIELD SCAN COMPLETE");
     }
   }
 });
